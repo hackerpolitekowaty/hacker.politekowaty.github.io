@@ -1,0 +1,58 @@
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f4f8fb;
+  color: #16374a;
+}
+.title-screen {
+  height: 100vh;
+  background: linear-gradient(135deg, #4f8af2 60%, #4cd5c5 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.title-screen h1 {
+  color: white;
+  font-size: 3.5rem;
+  font-weight: 800;
+  margin-bottom: 2rem;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 15px #191a4d44;
+}
+.scroll-indicator {
+  color: white;
+  font-size: 1.4rem;
+  margin-top: 2rem;
+  cursor: pointer;
+  animation: bounce 2s infinite;
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0);}
+  50% { transform: translateY(15px);}
+}
+.map-section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafcff;
+  padding: 0;
+}
+#map {
+  width: 90vw;
+  max-width: 900px;
+  height: 80vh;
+  border-radius: 30px;
+  box-shadow: 0 12px 80px #16374a25;
+  margin: 30px 0;
+}
+.leaflet-tooltip {
+  background: #388bfdcc;
+  border: none;
+  color: white;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
