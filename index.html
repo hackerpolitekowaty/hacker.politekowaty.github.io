@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Wirtualny spacer</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="pannellum.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="pannellum.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f8fb;
+      color: #16374a;
+    }
+
+
+    .title-screen {
+      min-height: 100vh;
+      background-image:
+        linear-gradient(135deg, rgba(79,138,242,0.45) 45%, rgba(76,213,197,0.28) 100%),
+        url('1.png');
+      background-size: cover, cover;
+      background-position: center center, center center;
+      background-repeat: no-repeat, no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      color: #fff;
+    }
+    .title-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.10) 100%);
+      pointer-events: none;
+    }
+
+    .title-screen h1 {
+      color: white;
+      font-size: 3.2rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 2rem;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.45);
+      z-index: 2;
+      max-width: 90%;
+    }
+    .title-subtext.slick-links {
+      display: flex;
+      gap: 2.4em;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1em;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-top: 0.7em;
+      margin-bottom: 2.2em;
+      text-transform: uppercase;
+      z-index: 2;
+    }
+    .fake-link {
+      color: #fff !important;
+      font-weight: 800;
+      font-size: 1em;
+      letter-spacing: .07em;
+      padding: 0.14em 0.29em;
+      cursor: pointer;
+      background: linear-gradient(90deg,#26d0ff 10%,#2372d6 100%);
+      border-radius: 0.6em;
+      border: none;
+      box-shadow:0 2px 18px #3337;
+      transition: color .19s, background .24s, box-shadow .19s, transform .19s;
+      outline: none;
+    }
+    .fake-link:hover {
+      background: linear-gradient(90deg,#43f4d4 10%,#26d0ff 100%);
+      color: #fffda0 !important;
+      box-shadow: 0 8px 36px #267fff7d;
+      transform: scale(1.06);
+      text-shadow: 0 0 16px #fff5;
+    }
+    .fake-separator {
+      color: #ffffffcc;
+      font-size: 1.16em;
+      font-weight: 300;
+    }
+    .scroll-indicator {
+      color: white;
+      font-size: 1.4rem;
+      margin-top: 2rem;
+      cursor: pointer;
+      animation: bounce 2s infinite;
+      z-index: 2;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0);}
+      50% { transform: translateY(15px);}
+    }
+
+    .map-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fafcff;
+      padding: 0;
+    }
+    #map {
+      width: 90vw;
+      max-width: 900px;
+      height: 80vh;
+      border-radius: 30px;
+      box-shadow: 0 12px 80px #16374a25;
+      margin: 30px 0;
+      position: relative;
+      transition: all .28s ease-in-out;
+    }
+
+    #map.map-fullscreen {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      z-index: 9999 !important;
+      box-shadow: none !important;
+    }
+
+    .map-fullscreen-toggle {
+      position: absolute;
+      bottom: 22px;
+      right: 22px;
+      z-index: 9005;
+      background: rgba(15,40,80,0.92);
+      color: #fff;
+      border: none;
+      padding: 10px 12px;
+      font-size: 1.05rem;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .map-fullscreen-toggle:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+    }
+    .map-fullscreen-toggle .fs-icon {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    #map.map-fullscreen .map-fullscreen-toggle {
+      top: 18px;
+      bottom: auto;
+      right: 20px;
+      background: linear-gradient(90deg,#26d0ff 10%,#2372d6 100%);
+      color: #fff;
+    }
+
+    .layer-legend-title {
+      font-weight: bold;
+      font-size: 1.1em;
+      padding: 2px 6px;
+      color: #203a66;
+      display: block;
+      margin-bottom: 6px;
+      margin-top: 4px;
+    }
+
+    .legend-dot, .legend-img {
+      display: inline-block;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      margin-right: 7px;
+      box-shadow: 0 2px 10px #2b678f44, 0 2px 16px #15618b15;
+      vertical-align: middle;
+      background: linear-gradient(135deg, #4f8af2 35%, #4cd5c5 98%);
+      border: 2.5px solid #fff;
+      outline: 2.5px solid #73e2db;
+      outline-offset: -4px;
+    }
+	.plaza-dot    { background: linear-gradient(135deg, #ffd000 40%, #fff 100%);}
+    .gastro-dot   { background: linear-gradient(135deg, #f45353,#d1522b 62%, #ffd7a9 120%);}
+    .char-dot,
+    .legend-img.char-dot {
+		background: linear-gradient(135deg, #388bfd 27%, #26d0ff 85%, #41ecc9 108%);
+		box-shadow: 0 2px 14px #26d0ff71, 0 3px 16px #459add1f;
+		border: 2.5px solid #fff;
+		outline: 2px solid #4cd5c5;
+		outline-offset: -4px; 
+		border-radius: 50%;
+		object-fit:cover;
+}
+    .legend-img.pano-dot {
+      background: linear-gradient(135deg, #e7f7ff 33%, #26d0ff 89%, #2372d6 111%);
+      border:2px solid #fff; outline:2px solid #237bbb; outline-offset:-3px;
+      box-shadow: 0 2px 16px #26d0ff44, 0 6px 18px #48f1da22;
+      object-fit:cover;
+    }
+    .leaflet-control-layers-overlays label span { vertical-align: middle; }
+    .leaflet-bottom.leaflet-left .leaflet-control {
+      margin-bottom: 30px;
+      margin-left: 30px;
+    }
+    .leaflet-popup-content {
+      font-size: 1.15em;
+      font-weight: 600;
+      color: #2b306c;
+      text-align: center;
+      text-shadow: 0 2px 12px #3fbf3f13;
+    }
+    .prom-label span { display: none; }
+    .modal { 
+      display: none;
+      position: fixed;
+      z-index: 4001;
+      left:0;top:0;right:0;bottom:0;
+      background: rgba(12,32,72,0.41);
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-inner {
+      background: #fff;
+      color: #16374a;
+      max-width: 520px;
+      width: 98vw;
+      margin: 24px;
+      padding: 2em 1.8em;
+      border-radius: 1.45em;
+      position: relative;
+      box-shadow: 0 16px 50px #2223;
+    }
+    /* center the about modal paragraph */
+    #about-modal .modal-inner p { text-align: center; }
+
+    .modal-inner h2 { margin-top: 0; font-size:1.6em;}
+    .modal-close { position: absolute;top: 20px;right: 24px;font-size: 1.5em;background: none;border: none;color: #222b;font-weight: 500; cursor: pointer; transition: color .18s;}
+    .modal-close:hover { color: #3264cc; }
+    #pannellum-modal .modal-inner { background: #000; padding: 0; max-width: 98vw; width: 98vw; height: 95vh; box-shadow: 0 24px 80px #222d; border-radius: 0.25em; display: flex; flex-direction: column; align-items: stretch; justify-content: stretch;}
+    #panorama-viewer { width: 100vw; height: 90vh; background: #000; border-radius: 0 0 12px 12px; flex: 1 1 auto;}
+    #pannellum-modal .modal-close { position:absolute;top:18px;right:34px;z-index:9001;font-size:2em;color:#f3f5ff;background:none;border:none;opacity:0.92;text-shadow:0 0 14px #fff,0 8px 16px #000b;padding-right:10px;}
+    #pannellum-modal .modal-close:hover { color: #4dd5ff; }
+    #pano-nav {
+      position: absolute;
+      left: 0; right: 0; bottom: 48px;
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      pointer-events: none;
+      z-index: 9002;
+    }
+    .pano-nav-btn {
+      pointer-events: auto;
+      background: linear-gradient(90deg,#43f4d4 10%,#26d0ff 100%);
+      color: #fff;
+      font-size: 1.35em;
+      font-weight: 700;
+      border: none;
+      border-radius: 0.8em;
+      padding: 18px 36px;
+      margin: 0;
+      cursor: pointer;
+      box-shadow: 0 2px 22px #26d0ff55, 0 2px 22px #43f4d420;
+      letter-spacing: 0.04em;
+      transition: background .17s, color .15s, box-shadow .19s, transform .16s;
+      opacity: 0.96;
+      text-shadow: 0 3px 12px #31e5e8a0;
+    }
+    .pano-nav-btn:hover {
+      background: linear-gradient(90deg,#26d0ff 10%, #43f4d4 100%);
+      color: #fffda0;
+      box-shadow: 0 12px 28px #26d0ff99;
+      transform: scale(1.05);
+      opacity: 1;
+    }
+
+    /* small responsiveness tweak */
+    @media (max-width: 640px) {
+      .title-screen h1 { font-size: 2rem; }
+      .title-subtext.slick-links { font-size: 1.2rem; gap: 1rem; }
+      #map { width: 95vw; height: 70vh; }
+    }
+  </style>
+</head>
+<body>
+  <audio id="base-music" src="muza1.mp3" loop autoplay style="display:none"></audio>
+  <audio id="pano-music" src="muza2.mp3" loop style="display:none"></audio>
+
+  <section class="title-screen">
+    <h1>Wirtualny spacer<br>po Promenadzie Powidz-Przybrodzin</h1>
+
+    <div class="title-subtext slick-links">
+      <button id="about-link" class="fake-link">O projekcie</button>
+    </div>
+    <div class="scroll-indicator">
+      <span>Scrolluj w dół ▼</span>
+    </div>
+  </section>
+
+  <section class="map-section" id="map-section">
+    <div id="map">
+      <button class="map-fullscreen-toggle" id="map-fs-btn" aria-pressed="false" aria-label="Powiększ mapę">
+        <span class="fs-icon" id="fs-icon">⤢</span>
+        <span id="fs-label">Pełny ekran</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="about-modal" class="modal">
+    <div class="modal-inner">
+      <button class="modal-close" onclick="closeModal('about-modal')">✕</button>
+      <h2>O projekcie</h2>
+      <p>
+        Wirtualny spacer po Promenadzie Powidz–Przybrodzin został stworzony z myślą o turystach oraz osobach poszukujących atrakcyjnych miejsc wypoczynkowych. Jego głównym celem jest zaprezentowanie uroku okolic Powidza w przystępnej, nowoczesnej formie, która pozwala odkryć klimat promenady jeszcze przed przyjazdem.
+      </p>
+    </div>
+  </div>
+
+  <div id="pannellum-modal" class="modal">
+    <div class="modal-inner" style="position:relative;">
+      <button class="modal-close" onclick="closeModal('pannellum-modal')" style="z-index:9000;">✕</button>
+      <div id="panorama-viewer"></div>
+      <div id="pano-nav">
+        <button id="pano-prev" class="pano-nav-btn" style="display:none;">&#8592; Poprzednia panorama</button>
+        <button id="pano-next" class="pano-nav-btn" style="display:none;">Następna panorama &#8594;</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const baseMusic = document.getElementById('base-music');
+    const panoMusic = document.getElementById('pano-music');
+    document.body.addEventListener('pointerdown', ()=>{ baseMusic.volume = 0.68; baseMusic.play().catch(()=>{}); }, {once:true});
+    function playPanoMusic() { baseMusic.pause(); panoMusic.volume = 0.68; panoMusic.play().catch(()=>{}); }
+    function stopPanoMusic() { panoMusic.pause(); baseMusic.currentTime = 0; baseMusic.volume = 0.68; baseMusic.play().catch(()=>{}); }
+    function pauseAllMusic() { baseMusic.pause(); panoMusic.pause(); }
+
+    function openModal(id) {
+      document.getElementById(id).style.display = 'flex';
+      const fsBtn = document.getElementById('map-fs-btn');
+      const mapEl = document.getElementById('map');
+
+      if (id === 'pannellum-modal') {
+        playPanoMusic();
+        if (fsBtn) fsBtn.style.display = 'none';
+        if (mapEl && mapEl.classList.contains('map-fullscreen')) {
+          mapEl.classList.remove('map-fullscreen');
+          if (fsBtn) {
+            fsBtn.setAttribute('aria-pressed', 'false');
+            const fsLabel = document.getElementById('fs-label');
+            if (fsLabel) fsLabel.textContent = 'Pełny ekran';
+          }
+          setTimeout(()=> { try { if (window.map && typeof window.map.invalidateSize === 'function') window.map.invalidateSize(); } catch(e){} }, 200);
+        }
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+      const fsBtn = document.getElementById('map-fs-btn');
+
+      if (id === 'pannellum-modal' && window.panoramaViewer) {
+        try { window.panoramaViewer.destroy(); } catch(e){}
+        document.getElementById('panorama-viewer').innerHTML = '';
+        stopPanoMusic();
+      }
+      if (id === 'pannellum-modal' && fsBtn) {
+        fsBtn.style.display = 'flex';
+        setTimeout(()=> { try { if (window.map && typeof window.map.invalidateSize === 'function') window.map.invalidateSize(); } catch(e){} }, 200);
+      }
+    }
+
+    let panoramaData = [];
+    function openPanoramaByIdx(idx) {
+      if (!panoramaData || idx < 0 || idx >= panoramaData.length) return;
+      const pano = panoramaData[idx];
+      if (!pano || !pano.panorama) return;
+      const container = document.getElementById('panorama-viewer');
+      container.innerHTML = '';
+      openModal('pannellum-modal');
+
+      if (window.panoramaViewer) {
+        try { window.panoramaViewer.destroy(); } catch(e){}
+        container.innerHTML = '';
+      }
+      window.panoramaViewer = pannellum.viewer('panorama-viewer', {
+        type: "equirectangular",
+        panorama: pano.panorama,
+        autoLoad: true,
+        showControls: true,
+        title: pano.title || ""
+      });
+      const btnPrev = document.getElementById('pano-prev');
+      const btnNext = document.getElementById('pano-next');
+      btnPrev.style.display = (idx > 0) ? 'inline-block' : 'none';
+      btnNext.style.display = (idx < panoramaData.length-1) ? 'inline-block' : 'none';
+      btnPrev.onclick = function(){ openPanoramaByIdx(idx-1); };
+      btnNext.onclick = function(){ openPanoramaByIdx(idx+1); };
+    }
+
+    window.map = null;
+
+    document.addEventListener("DOMContentLoaded", function() {
+      document.getElementById('about-link').onclick = function(e) { openModal('about-modal'); };
+      document.querySelector('.scroll-indicator').onclick = function() {
+        document.getElementById('map-section').scrollIntoView({behavior:"smooth"});
+      };
+
+      const southWest = L.latLng(52.3923, 17.8802);
+      const northEast = L.latLng(52.4524, 17.9791);
+      const bounds = L.latLngBounds(southWest, northEast);
+      window.map = L.map('map', {
+        maxBounds: bounds,
+        maxBoundsViscosity: 1.0,
+        minZoom: 13.5
+      }).setView([52.4320, 17.9250], 14);
+
+      map.createPane('panoramyPane');      map.getPane('panoramyPane').style.zIndex = 730;
+      map.createPane('charPane');          map.getPane('charPane').style.zIndex = 720;
+      map.createPane('plazaPane');         map.getPane('plazaPane').style.zIndex = 710;
+      map.createPane('gastroPane');        map.getPane('gastroPane').style.zIndex = 700;
+      map.createPane('promenadaPane');     map.getPane('promenadaPane').style.zIndex = 690;
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 18
+      }).addTo(map);
+
+      let panoLayerGroup, charLayerGroup, plazaLayer, gastroLayer, promenadaLine;
+
+      function loadPanoramaMarkers() {
+        fetch('datav7.json')
+          .then(response => response.json())
+          .then(points => {
+            if (!points || !Array.isArray(points)) return;
+            panoramaData = points.filter(pt => Number.isFinite(pt.lat) && Number.isFinite(pt.lng));
+            panoLayerGroup = L.layerGroup([], {pane: 'panoramyPane'});
+            const panoIcon = L.icon({
+              iconUrl: 'pano1.png',
+              iconSize: [36,36],
+              iconAnchor: [18,36],
+              popupAnchor: [0,-30],
+              className: 'legend-img pano-dot'
+            });
+            panoramaData.forEach((point, idx) => {
+              const marker = L.marker([point.lat, point.lng], {
+                icon: panoIcon,
+                pane: 'panoramyPane'
+              }).addTo(panoLayerGroup);
+              marker.on('click', () => openPanoramaByIdx(idx));
+              marker.bindTooltip(point.title, {permanent: false});
+            });
+            panoLayerGroup.addTo(map);
+          });
+      }
+
+      function getCharIcon(name) {
+        if (name === "Ścieżka edukacyjna - Ryby Jeziora Powidzkiego") {
+          return L.icon({ iconUrl: 'ryba1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        } else if (name === "Amfiteatr") {
+          return L.icon({ iconUrl: 'amfiteatr1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        } else if (name === "Czarter Powidz") {
+          return L.icon({ iconUrl: 'czarter1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        } else if (name === "Plac zabaw") {
+          return L.icon({ iconUrl: 'placzabaw1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        } else if (name === "Fun Baza - Laser Tag") {
+          return L.icon({ iconUrl: 'lasertag1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        } else if (name === "Przystań Żeglarska") {
+          return L.icon({ iconUrl: 'przystan1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        } else if (name === "Kompleks boisk do sportów plażowych") {
+          return L.icon({ iconUrl: 'pilka1.png', iconSize: [38,38], iconAnchor: [19,36], popupAnchor: [1, -32],
+          className: 'legend-img char-dot' });
+        }
+        return L.icon({
+          iconUrl: 'punktychar1.png',
+          iconSize: [34, 34],
+          iconAnchor: [17, 34],
+          popupAnchor: [1, -28],
+          className: 'legend-img char-dot'
+        });
+      }
+
+      function loadCharLayer() {
+        charLayerGroup = L.layerGroup([], {pane: 'charPane'});
+        fetch('Punktychar2.geojson')
+          .then(r=>r.ok?r.json():null)
+          .then(geojson => {
+            if (geojson && geojson.features && geojson.features.length) {
+              L.geoJSON(geojson, {
+                pointToLayer: (feature, latlng) => {
+                  const icon = getCharIcon(feature.properties && feature.properties.name ? feature.properties.name : "");
+                  return L.marker(latlng, {icon: icon, pane: 'charPane'});
+                },
+                onEachFeature: (feature, layer) => {
+                  if (feature.properties && feature.properties.name)
+                    layer.bindPopup(feature.properties.name);
+                  charLayerGroup.addLayer(layer);
+                }
+              });
+            }
+          });
+        charLayerGroup.addTo(map);
+        return charLayerGroup;
+      }
+
+      function loadPlazaLayer() {
+        return fetch('plaze2.geojson')
+        .then(r=>r.ok?r.json():null)
+        .then(geojson => {
+          if (!geojson || !geojson.features || !geojson.features.length) return L.layerGroup();
+          plazaLayer = L.geoJSON(geojson, {
+            pane: 'plazaPane',
+            style: {
+              color: "#f9ed31",
+              fillColor: "#f8e457",
+              weight: 5,
+              opacity: 1,
+              fillOpacity: 0.8,
+              dashArray: "3 10",
+              lineCap: "round"
+            },
+            onEachFeature: function(feature, layer) {
+              if (feature.properties && feature.properties.name) layer.bindPopup(feature.properties.name);
+            }
+          });
+          plazaLayer.addTo(map);
+          return plazaLayer;
+        });
+      }
+
+      function loadGastroLayer() {
+        const gastroIcon = L.icon({
+          iconUrl: 'gastro1.png',
+          iconSize: [36, 36],
+          iconAnchor: [18, 36],
+          popupAnchor: [1, -30],
+          className: 'legend-img gastro-dot'
+        });
+        gastroLayer = L.layerGroup([], {pane: 'gastroPane'});
+        return fetch('gastronomia.geojson')
+          .then(r=>r.ok?r.json():null)
+          .then(geojson => {
+            if (geojson && geojson.features && geojson.features.length) {
+              L.geoJSON(geojson, {
+                pointToLayer: (feature, latlng) =>
+                  L.marker(latlng, {icon: gastroIcon, pane: 'gastroPane'}),
+                onEachFeature: (feature, layer) => {
+                  if (feature.properties && feature.properties.name)
+                    layer.bindPopup(feature.properties.name);
+                  gastroLayer.addLayer(layer);
+                }
+              });
+            }
+            gastroLayer.addTo(map);
+            return gastroLayer;
+          });
+      }
+
+      function loadPromenadaLayer() {
+        return fetch('promenada.geojson')
+          .then(r=>r.ok?r.json():null)
+          .then(geojson => {
+            if (!geojson || !geojson.features || !geojson.features.length) return L.layerGroup();
+            promenadaLine = L.geoJSON(geojson, {
+              pane: 'promenadaPane',
+              style: {
+                color: '#577ad6',
+                weight: 15,
+                opacity: 0.8,
+                dashArray: "",
+                lineCap: 'round'
+              }
+            });
+            promenadaLine.addTo(map);
+            return promenadaLine;
+          });
+      }
+
+      Promise.all([
+        loadPromenadaLayer(),
+        loadPlazaLayer(),
+        loadGastroLayer()
+      ]).then(([promenadaLayer, plazaLayer, gastroLayer]) => {
+        charLayerGroup = loadCharLayer();
+        loadPanoramaMarkers();
+
+        setTimeout(()=>{
+          const overlays = {};
+          overlays['<span><img src="pano1.png" class="legend-img pano-dot">Panoramy</span>'] = panoLayerGroup;
+          overlays['<span><img src="punktychar1.png" class="legend-img char-dot">Punkty charakterystyczne</span>'] = charLayerGroup;
+          overlays['<span><span class="legend-dot plaza-dot"></span>Plaże</span>'] = plazaLayer;
+          overlays['<span><img src="gastro1.png" span class="legend-dot gastro-dot"></span>Gastronomia</span>'] = gastroLayer;
+          overlays['<span><span class="legend-dot" style="background:linear-gradient(120deg,#9fc4f8 23%,#4f8af2 99%);box-shadow:0 2px 22px #4f8af233;"></span>Promenada</span>'] = promenadaLayer;
+          L.control.layers(null, overlays, {
+            collapsed: false,
+            position: 'bottomleft'
+          }).addTo(map);
+          setTimeout(function(){
+            const controls = document.getElementsByClassName('leaflet-control-layers-overlays')[0];
+            if (controls && !document.getElementById('legend-title')) {
+              const legendTitle = document.createElement('div');
+              legendTitle.className = 'layer-legend-title';
+              legendTitle.id = 'legend-title';
+              legendTitle.textContent = "Legenda";
+              controls.prepend(legendTitle);
+            }
+          }, 400);
+        }, 900);
+
+      });
+
+      const fsBtn = document.getElementById('map-fs-btn');
+      const mapEl = document.getElementById('map');
+      const fsIcon = document.getElementById('fs-icon');
+      const fsLabel = document.getElementById('fs-label');
+
+      function enterMapFullscreen() {
+        mapEl.classList.add('map-fullscreen');
+        if (fsBtn) fsBtn.setAttribute('aria-pressed', 'true');
+        if (fsLabel) fsLabel.textContent = 'Zamknij';
+        setTimeout(()=> { try { if (window.map && typeof window.map.invalidateSize === 'function') window.map.invalidateSize(); } catch(e){} }, 220);
+      }
+      function exitMapFullscreen() {
+        mapEl.classList.remove('map-fullscreen');
+        if (fsBtn) fsBtn.setAttribute('aria-pressed', 'false');
+        if (fsLabel) fsLabel.textContent = 'Pełny ekran';
+        setTimeout(()=> { try { if (window.map && typeof window.map.invalidateSize === 'function') window.map.invalidateSize(); } catch(e){} }, 220);
+      }
+      function toggleMapFullscreen() {
+        const isFs = mapEl.classList.contains('map-fullscreen');
+        if (isFs) exitMapFullscreen(); else enterMapFullscreen();
+      }
+
+      if (fsBtn) {
+        fsBtn.addEventListener('click', function(e){
+          e.stopPropagation();
+          toggleMapFullscreen();
+        });
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === "Escape" && mapEl.classList.contains('map-fullscreen')) {
+          exitMapFullscreen();
+        }
+      });
+	  
+      window.addEventListener('resize', function() {
+        if (window.map && typeof window.map.invalidateSize === 'function') {
+          setTimeout(()=> window.map.invalidateSize(), 120);
+        }
+      });
+
+    });
+  </script>
+</body>
+</html>
